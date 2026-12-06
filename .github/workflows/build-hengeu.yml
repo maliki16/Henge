@@ -66,31 +66,20 @@ jobs:
           echo "--- Stray NSURL.h ---"
           find / -name "NSURL.h" -path "*Foundation*" 2>/dev/null | head -20
           
-      - name: Build Henge IPA
+           - name: Build Henge IPA
         run: |
           set -euo pipefail
           cd Henge
           ./tools/build_ios_restore.sh
           make ios-lib
 
-          # Remove any shadow Foundation headers that leaked in from brew/gnustep
+          # Remove any shadow Foundation headers (keep this—it’s still useful)
           sudo find /usr/local/include /opt/homebrew/include /Library/Frameworks \
             -name "NSURL.h" -path "*Foundation*" 2>/dev/null | xargs -r sudo rm -fv
           rm -rf ios/build/DerivedData/ModuleCache.noindex
 
-          # Sanity check the tools are on PATH before we re-enter a clean env
-          command -v xcodegen
-          command -v xcodebuild
-
-          # Run packaging in a clean env, but keep the Homebrew bin so
-          # xcodegen / other tools resolve, and point at Xcode 27.1.
-          env -i \
-            PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-            HOME="$HOME" \
-            USER="$USER" \
-            HUSK="$HUSK" \
-            DEVELOPER_DIR="/Applications/Xcode_27.1.app/Contents/Developer" \
-            zsh ios/scripts/package_ipa.sh
+          # Run packaging in the normal shell environment
+          zsh ios/scripts/package_ipa.sh
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
