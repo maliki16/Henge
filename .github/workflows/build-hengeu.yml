@@ -57,14 +57,24 @@ jobs:
           unset LIBRARY_PATH
           unset SDKROOT
           unset CPATH
-
+          
       - name: Build Henge IPA
         run: |
           cd Henge
           ./tools/build_ios_restore.sh
           make ios-lib
-          # Explicitly remove CPLUS_INCLUDE_PATH for the packaging script
-          env -u CPLUS_INCLUDE_PATH -u C_INCLUDE_PATH -u CPATH zsh ios/scripts/package_ipa.sh
+          # 1. Remove any shadow Foundation headers from include paths
+          sudo find /usr/local/include /opt/homebrew/include /Library/Frameworks \
+            -name "NSURL.h" -path "*Foundation*" 2>/dev/null | xargs -r sudo rm -fv
+          # 2. Clear Xcode module cache for the project
+          rm -rf ios/build/DerivedData/ModuleCache.noindex
+          # 3. Run the packager in a minimal environment
+          env -i \
+            PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
+            HOME="$HOME" \
+            HUSK="$HUSK" \
+            DEVELOPER_DIR="/Applications/Xcode_27.1.app/Contents/Developer" \
+            zsh ios/scripts/package_ipa.sh      
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
