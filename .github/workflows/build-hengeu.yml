@@ -57,7 +57,7 @@ jobs:
           unset LIBRARY_PATH
           unset SDKROOT
           unset CPATH
-          
+          sudo rm -rf /usr/local/include/Foundation         
       - name: Build Henge IPA
         run: |
           cd Henge
