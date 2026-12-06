@@ -57,7 +57,15 @@ jobs:
           unset LIBRARY_PATH
           unset SDKROOT
           unset CPATH
-          sudo rm -rf /usr/local/include/Foundation         
+             
+          
+      - name: Debug include paths
+        run: |
+          echo "--- Env vars ---"
+          env | grep -Ei 'CPATH|INCLUDE|SDKROOT|DEVELOPER_DIR' || true
+          echo "--- Stray NSURL.h ---"
+          find / -name "NSURL.h" -path "*Foundation*" 2>/dev/null | head -20
+          
       - name: Build Henge IPA
         run: |
           cd Henge
