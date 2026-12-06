@@ -49,6 +49,14 @@ jobs:
           cd ..
           cd Henge
           ./ios/scripts/fetch_deps.sh
+      
+      - name: Clean build environment
+        run: |
+          unset CPLUS_INCLUDE_PATH
+          unset C_INCLUDE_PATH
+          unset LIBRARY_PATH
+          unset SDKROOT
+          unset CPATH
 
       - name: Build Henge IPA
         run: |
