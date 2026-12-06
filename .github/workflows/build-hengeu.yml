@@ -63,7 +63,8 @@ jobs:
           cd Henge
           ./tools/build_ios_restore.sh
           make ios-lib
-          zsh ios/scripts/package_ipa.sh
+          # Explicitly remove CPLUS_INCLUDE_PATH for the packaging script
+          env -u CPLUS_INCLUDE_PATH -u C_INCLUDE_PATH -u CPATH zsh ios/scripts/package_ipa.sh
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
