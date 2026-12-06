@@ -1,0 +1,61 @@
+# .github/workflows/build-henge.yml
+# Builds an unsigned Henge.ipa from your fork's main branch.
+name: Build Henge IPA
+
+on:
+  workflow_dispatch: {} # Manual trigger from Actions tab
+
+env:
+  HUSK: ${{ github.workspace }}/Husk
+  IOS_DEPS: ${{ github.workspace }}/Husk/build/ios-arm64/sysroot
+
+jobs:
+  build:
+    runs-on: xcode-27 # Free on public repos
+    timeout-minutes: 120
+    steps:
+      - name: Check out Henge
+        uses: actions/checkout@v4
+        with:
+          path: Henge
+
+      - name: Check out Husk
+        uses: actions/checkout@v4
+        with:
+          repository: Leviidev/Husk
+          path: Husk
+
+      - name: Cache Husk dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            Husk/third_party/build
+            Husk/build
+          key: husk-ios-arm64-${{ hashFiles('Husk/scripts/build_ios.sh', 'Husk/scripts/fetch_sources.sh') }}
+
+      - name: Install build tools
+        run: |
+          brew install xcodegen meson ninja pkg-config
+
+      - name: Build dependencies
+        run: |
+          cd Husk
+          ./scripts/fetch_sources.sh
+          ./scripts/build_ios.sh libffi glib libslirp
+          ./scripts/build_rppairing_ios.sh
+          cd ..
+          cd Henge
+          ./ios/scripts/fetch_deps.sh
+
+      - name: Build Henge IPA
+        run: |
+          cd Henge
+          ./tools/build_ios_restore.sh
+          make ios-lib
+          zsh ios/scripts/package_ipa.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Henge-unsigned-ipa
+          path: Henge/build/Henge.ipa
